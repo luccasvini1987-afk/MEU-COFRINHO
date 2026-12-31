@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101827"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Meu Cofrinho">
+<link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
+<title>Meu Cofrinho</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--card:#151f31;--line:#29364b;--text:#f4f7fb;--muted:#aab6c8;--accent:#f59e0b}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#111c30,#090f1b 55%);color:var(--text);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding:calc(18px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom));max-width:650px;margin-inline:auto}
+header{display:flex;align-items:center;justify-content:space-between;margin:8px 0 20px}h1{font-size:25px;margin:0} .sub{color:var(--muted);font-size:13px;margin-top:4px}.pig{font-size:34px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin:14px 0}.label{font-size:13px;color:var(--muted)}.balance{font-size:34px;font-weight:800;letter-spacing:-1px;margin:7px 0 18px}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.track{height:11px;background:#303c50;border-radius:20px;overflow:hidden;margin:10px 0}.fill{height:100%;width:0;background:var(--accent);border-radius:20px;transition:width .25s}.stats{font-size:13px;color:var(--muted)}h2{font-size:17px;margin:0 0 14px}label{display:block;color:var(--muted);font-size:13px;margin:12px 0 6px}input{width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:#0d1727;color:white;font-size:17px;outline:none}input:focus{border-color:var(--accent)}button{border:0;border-radius:12px;padding:13px 16px;font-size:15px;font-weight:700;min-height:46px;cursor:pointer}.primary{background:var(--accent);color:#1a160e;width:100%;margin-top:12px}.secondary{background:#26344a;color:var(--text)}.inline{display:flex;gap:8px}.inline input{flex:1;min-width:0}.inline button{white-space:nowrap}.history{display:grid;gap:10px}.item{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.item small{display:block;color:var(--muted);margin-top:3px}.amount{font-weight:700;color:#a7f3d0;white-space:nowrap}.delete{background:transparent;color:#aab6c8;padding:6px;min-height:36px}.empty{color:var(--muted);font-size:14px}.hint{font-size:12px;color:var(--muted);line-height:1.5}.toast{color:#fcd34d;font-size:13px;min-height:18px;margin-top:8px}
+</style></head>
+<body>
+<header><div><h1>Meu Cofrinho</h1><div class="sub">Pequenas economias, grandes conquistas.</div></div><div class="pig">🐷</div></header>
+<section class="card">
+<div class="label">TOTAL GUARDADO</div><div class="balance" id="saldo">R$ 0,00</div>
+<div class="row"><span class="label">Meta de economia</span><strong id="metaLabel">R$ 1.000,00</strong></div>
+<div class="track"><div class="fill" id="barra"></div></div>
+<div class="row stats"><strong id="percent">0% concluído</strong><span id="falta">Faltam R$ 1.000,00</span></div>
+</section>
+<section class="card"><h2>🎯 Minha meta</h2><label for="meta">Quanto quero juntar (R$)</label><div class="inline"><input id="meta" type="number" min="0.01" step="0.01" value="1000" inputmode="decimal"><button class="secondary" id="saveMeta">Salvar</button></div><div class="toast" id="toast" aria-live="polite"></div></section>
+<section class="card"><h2>➕ Registrar economia</h2><label for="valor">Valor guardado (R$)</label><input id="valor" type="number" min="0.01" step="0.01" placeholder="Ex.: 50,00" inputmode="decimal"><label for="nota">Descrição (opcional)</label><input id="nota" maxlength="60" placeholder="Ex.: economia da semana"><button class="primary" id="add">Adicionar ao cofrinho</button></section>
+<section class="card"><div class="row"><h2>📋 Histórico</h2><span class="label" id="qtd">0 depósitos</span></div><div class="history" id="historico"><p class="empty">Seus depósitos aparecerão aqui.</p></div></section>
+<p class="hint">Seus dados ficam salvos neste iPhone e neste navegador. Evite apagar os dados do Safari para não perder o histórico. Esta ferramenta não movimenta dinheiro: é apenas um controle pessoal.</p>
+<script>
+(()=>{'use strict';const $=id=>document.getElementById(id);const KEY='meu-cofrinho-v1';let state={goal:1000,deposits:[]};
+const money=n=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&typeof x==='object'){state.goal=Number(x.goal)>0?Number(x.goal):1000;state.deposits=Array.isArray(x.deposits)?x.deposits.filter(d=>Number(d.amount)>0):[]}}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));$('toast').textContent='Salvo automaticamente neste iPhone.'}catch(e){$('toast').textContent='Não foi possível salvar neste navegador.'}}
+function render(){const total=state.deposits.reduce((s,d)=>s+Number(d.amount),0),pct=Math.min(100,total/state.goal*100);$('saldo').textContent=money(total);$('metaLabel').textContent=money(state.goal);$('meta').value=state.goal;$('barra').style.width=pct+'%';$('percent').textContent=pct.toFixed(1).replace('.',',')+'% concluído';$('falta').textContent=total>=state.goal?'🎉 Meta alcançada!':'Faltam '+money(Math.max(0,state.goal-total));$('qtd').textContent=state.deposits.length+' depósito'+(state.deposits.length===1?'':'s');const box=$('historico');box.replaceChildren();if(!state.deposits.length){const p=document.createElement('p');p.className='empty';p.textContent='Seus depósitos aparecerão aqui.';box.append(p);return}state.deposits.slice().reverse().forEach(d=>{const row=document.createElement('div');row.className='item';const info=document.createElement('div');const name=document.createElement('strong');name.textContent=d.note||'Depósito';const date=document.createElement('small');date.textContent=d.date;info.append(name,date);const side=document.createElement('div');side.className='row';const val=document.createElement('span');val.className='amount';val.textContent='+'+money(d.amount);const del=document.createElement('button');del.className='delete';del.textContent='Excluir';del.setAttribute('aria-label','Excluir '+(d.note||'depósito'));del.addEventListener('click',()=>{if(confirm('Excluir este depósito do histórico?')){state.deposits=state.deposits.filter(x=>x.id!==d.id);save();render()}});side.append(val,del);row.append(info,side);box.append(row)})}
+$('saveMeta').addEventListener('click',()=>{const n=Number($('meta').value);if(!Number.isFinite(n)||n<=0){$('toast').textContent='Informe uma meta maior que zero.';return}state.goal=n;save();render()});
+$('add').addEventListener('click',()=>{const n=Number($('valor').value);if(!Number.isFinite(n)||n<=0){$('toast').textContent='Informe um valor válido maior que zero.';return}state.deposits.push({id:Date.now()+'-'+Math.random(),amount:Math.round(n*100)/100,note:$('nota').value.trim(),date:new Date().toLocaleDateString('pt-BR')});$('valor').value='';$('nota').value='';save();render()});
+load();render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+})();
+</script></body></html>
